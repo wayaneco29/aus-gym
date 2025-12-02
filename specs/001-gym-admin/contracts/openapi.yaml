@@ -1,0 +1,745 @@
+openapi: 3.1.0
+info:
+  title: Gym Admin API
+  version: 1.0.0
+  description: API for the Gym Admin Mobile App - manages members, subscriptions, and dashboard data
+
+servers:
+  - url: /api
+    description: Next.js API Routes
+
+tags:
+  - name: Authentication
+    description: Admin authentication endpoints
+  - name: Members
+    description: Member management endpoints
+  - name: Subscriptions
+    description: Subscription management endpoints
+  - name: Dashboard
+    description: Dashboard statistics and charts
+
+paths:
+  /auth/session:
+    get:
+      tags: [Authentication]
+      summary: Get current session
+      description: Returns the current admin session if authenticated
+      responses:
+        '200':
+          description: Current session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+
+  /auth/signin:
+    post:
+      tags: [Authentication]
+      summary: Sign in admin
+      description: Authenticate admin with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Successfully authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/signout:
+    post:
+      tags: [Authentication]
+      summary: Sign out admin
+      description: End the current session
+      responses:
+        '200':
+          description: Successfully signed out
+
+  /members:
+    get:
+      tags: [Members]
+      summary: List members with pagination
+      description: Returns a paginated list of gym members
+      security:
+        - session: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by name or email
+      responses:
+        '200':
+          description: Paginated list of members
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberListResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags: [Members]
+      summary: Create new member
+      description: Register a new gym member
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMemberRequest'
+      responses:
+        '201':
+          description: Member created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /members/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags: [Members]
+      summary: Get member details
+      description: Returns complete member profile including subscription history
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Member details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberDetail'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Member not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    put:
+      tags: [Members]
+      summary: Update member
+      description: Update member information
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMemberRequest'
+      responses:
+        '200':
+          description: Member updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Member not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags: [Members]
+      summary: Delete member
+      description: Remove member and associated subscriptions
+      security:
+        - session: []
+      responses:
+        '204':
+          description: Member deleted successfully
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Member not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /subscriptions:
+    post:
+      tags: [Subscriptions]
+      summary: Create subscription
+      description: Create a new subscription for a member
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubscriptionRequest'
+      responses:
+        '201':
+          description: Subscription created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          description: Validation error or member already has active subscription
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Member or plan not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /subscriptions/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Subscriptions]
+      summary: Cancel subscription
+      description: Cancel an active subscription
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Subscription cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          description: Subscription not active
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Subscription not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /subscription-plans:
+    get:
+      tags: [Subscriptions]
+      summary: List subscription plans
+      description: Returns available subscription plans
+      security:
+        - session: []
+      responses:
+        '200':
+          description: List of subscription plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubscriptionPlan'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /dashboard/stats:
+    get:
+      tags: [Dashboard]
+      summary: Get dashboard statistics
+      description: Returns aggregate statistics for the dashboard
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardStats'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /dashboard/membership-trend:
+    get:
+      tags: [Dashboard]
+      summary: Get membership trend data
+      description: Returns membership growth data for charting
+      security:
+        - session: []
+      parameters:
+        - name: months
+          in: query
+          schema:
+            type: integer
+            default: 12
+            minimum: 1
+            maximum: 24
+      responses:
+        '200':
+          description: Membership trend data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipTrend'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /dashboard/subscription-distribution:
+    get:
+      tags: [Dashboard]
+      summary: Get subscription distribution
+      description: Returns subscription breakdown by plan type
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Subscription distribution data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionDistribution'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /notifications/expiring:
+    get:
+      tags: [Dashboard]
+      summary: Get expiring subscriptions
+      description: Returns members with subscriptions expiring within 7 days
+      security:
+        - session: []
+      responses:
+        '200':
+          description: List of expiring subscriptions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpiringSubscriptions'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: next-auth.session-token
+      description: NextAuth.js session cookie
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    Session:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+              format: email
+        expires:
+          type: string
+          format: date-time
+
+    Member:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        address:
+          type: string
+          nullable: true
+        dateOfBirth:
+          type: string
+          format: date
+          nullable: true
+        emergencyContact:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    MemberWithSubscription:
+      allOf:
+        - $ref: '#/components/schemas/Member'
+        - type: object
+          properties:
+            subscriptionStatus:
+              type: string
+              enum: [active, expired, cancelled, none]
+            subscriptionEndDate:
+              type: string
+              format: date
+              nullable: true
+
+    MemberDetail:
+      allOf:
+        - $ref: '#/components/schemas/Member'
+        - type: object
+          properties:
+            activeSubscription:
+              $ref: '#/components/schemas/Subscription'
+              nullable: true
+            subscriptionHistory:
+              type: array
+              items:
+                $ref: '#/components/schemas/Subscription'
+
+    CreateMemberRequest:
+      type: object
+      required:
+        - fullName
+        - email
+        - phone
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        address:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        emergencyContact:
+          type: string
+
+    UpdateMemberRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        address:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        emergencyContact:
+          type: string
+
+    MemberListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberWithSubscription'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+
+    SubscriptionPlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        durationMonths:
+          type: integer
+
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        memberId:
+          type: string
+          format: uuid
+        planId:
+          type: string
+          format: uuid
+        planName:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [active, expired, cancelled]
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateSubscriptionRequest:
+      type: object
+      required:
+        - memberId
+        - planId
+        - startDate
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        planId:
+          type: string
+          format: uuid
+        startDate:
+          type: string
+          format: date
+
+    DashboardStats:
+      type: object
+      properties:
+        totalMembers:
+          type: integer
+        activeSubscriptions:
+          type: integer
+        expiringSubscriptions:
+          type: integer
+          description: Count expiring within 7 days
+        newMembersThisMonth:
+          type: integer
+
+    MembershipTrend:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              month:
+                type: string
+                format: date
+              newMembers:
+                type: integer
+
+    SubscriptionDistribution:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              planName:
+                type: string
+              count:
+                type: integer
+
+    ExpiringSubscriptions:
+      type: object
+      properties:
+        count:
+          type: integer
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              memberId:
+                type: string
+                format: uuid
+              memberName:
+                type: string
+              memberEmail:
+                type: string
+                format: email
+              endDate:
+                type: string
+                format: date
+              daysUntilExpiry:
+                type: integer
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+          example: validation_error
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string

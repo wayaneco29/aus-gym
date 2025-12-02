@@ -1,50 +1,101 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Gym Admin App Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Mobile-First Design (NON-NEGOTIABLE)
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+All UI components and layouts MUST be designed for mobile screens first, then enhanced for larger viewports. Requirements:
+- Base styles target 320px minimum viewport width
+- Touch targets minimum 44px × 44px for accessibility
+- Use Tailwind responsive prefixes (`md:`, `lg:`) to enhance for larger screens
+- Test all features on mobile viewport before desktop
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Type Safety
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+TypeScript strict mode is mandatory across the entire codebase. Requirements:
+- No `any` types unless explicitly justified with a comment
+- Zod schemas for all API request/response validation
+- Drizzle ORM for type-safe database queries
+- Shared types between frontend and API routes
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Security-First Authentication
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Admin-only access is fundamental to the application. Requirements:
+- All dashboard routes protected by NextAuth.js middleware
+- Session-based authentication with HTTP-only cookies
+- Passwords hashed with bcrypt (minimum 10 rounds)
+- 30-minute session timeout for inactivity
+- Zero tolerance for unauthenticated access to member data
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Component Architecture
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+UI components follow a consistent, maintainable structure. Requirements:
+- Radix UI primitives for accessible interactive components
+- Tailwind CSS for all styling (no inline styles, no CSS modules)
+- Lucide React for icons (consistent icon library)
+- Recharts for all data visualizations
+- Components organized by type: `ui/`, `forms/`, `charts/`, `layout/`
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Data Integrity
+
+Member and subscription data must maintain consistency. Requirements:
+- Email uniqueness enforced at database level
+- Subscription status transitions validated (active → expired/cancelled only)
+- One active subscription per member at any time
+- Cascade delete for member → subscriptions relationship
+- All dates stored in UTC, displayed in configured timezone
+
+## Technology Stack
+
+The following technologies are mandated for this project:
+
+| Layer | Technology | Version |
+|-------|------------|---------|
+| Framework | Next.js (App Router) | 14+ |
+| Language | TypeScript | 5.x |
+| Styling | Tailwind CSS | 3.x |
+| Components | Radix UI | Latest |
+| Charts | Recharts | 2.x |
+| Icons | Lucide React | Latest |
+| Database | Neon (PostgreSQL) | Serverless |
+| ORM | Drizzle ORM | Latest |
+| Auth | NextAuth.js | 5.x |
+| Validation | Zod | 3.x |
+| Unit Tests | Vitest | 1.x |
+| E2E Tests | Playwright | Latest |
+
+**No alternative technologies** without documented justification and constitution amendment.
+
+## Quality Gates
+
+All code must pass these gates before merge:
+
+| Gate | Requirement |
+|------|-------------|
+| Type Check | `tsc --noEmit` passes with zero errors |
+| Lint | ESLint passes with zero errors |
+| Unit Tests | All Vitest tests pass |
+| E2E Tests | Critical paths pass in Playwright |
+| Mobile Test | Manual verification on 320px viewport |
+| Build | `next build` completes without errors |
+
+### Performance Standards
+
+| Metric | Target |
+|--------|--------|
+| Page Load | < 3 seconds |
+| API Response (p95) | < 500ms |
+| Chart Render | < 5 seconds |
+| Lighthouse Mobile Score | > 80 |
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+1. This constitution supersedes all other development practices
+2. All PRs must verify compliance with core principles
+3. Complexity beyond standard patterns must be justified in PR description
+4. Amendments require:
+   - Documented rationale
+   - Team review
+   - Updated version number
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2025-12-01 | **Last Amended**: 2025-12-01

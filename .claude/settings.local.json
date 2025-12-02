@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git fetch:*)",
+      "Bash(powershell.exe -File .specify/scripts/powershell/create-new-feature.ps1 -Json -Number 1 -ShortName \"gym-admin\" \"I am building a mobile friendly Gym admin app. It should have a page that will display charts for visualization. It should have the ability to add a member, subscribe a member, notify admin if there a incoming expired subscription. Can show list of members with pagination. Can view member details. Admin only login\")",
+      "Bash(powershell.exe -File .specify/scripts/powershell/setup-plan.ps1 -Json)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
